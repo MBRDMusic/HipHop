@@ -26,16 +26,26 @@
   .meta { color:var(--muted); font-size:14px; margin-bottom:20px; }
   h2 { font-size:17px; margin:30px 0 10px; padding-bottom:4px;
        border-bottom:2px solid var(--ink); }
-  h3 { font-size:15px; margin:22px 0 6px; }
   p { margin:0 0 12px; }
-  .hint { color:var(--muted); font-size:14px; margin-bottom:8px; }
+  .hint { color:var(--muted); font-size:14px; margin-bottom:10px; }
   .task { margin:14px 0 24px; }
   .marker { background:var(--soft); border-left:3px solid var(--ink);
-            padding:10px 14px; margin:12px 0 20px; font-size:15px; }
+            padding:10px 14px; margin:12px 0 18px; font-size:15px; }
 
   /* ---------- Namenszeile ---------- */
   .namebox { display:flex; gap:16px; margin-bottom:24px; }
   .namebox div { flex:1; }
+
+  /* ---------- Absatzblöcke mit Überschriftenfeld ---------- */
+  .pblock { margin:0 0 18px; }
+  .pblock p { margin:0; }
+  input.phead {
+    display:block; width:100%; margin:0 0 6px;
+    padding:7px 10px; font:600 17px/1.35 inherit; color:var(--ink);
+    background:#fbfbfc; border:1px dashed #b9bdc3; border-radius:6px;
+  }
+  input.phead::placeholder { color:#9aa0a7; font-weight:400; }
+  input.phead:focus { outline:2px solid #8ab4f8; outline-offset:1px; border-style:solid; }
 
   /* ---------- Tabellen ---------- */
   table { width:100%; border-collapse:collapse; }
@@ -58,17 +68,23 @@
   }
   td textarea:focus { outline:2px solid #8ab4f8; outline-offset:1px; }
 
-  /* ---------- Reihenfolge-Listen ---------- */
-  ol.order { list-style:none; margin:0; padding:0; }
-  ol.order li { display:flex; align-items:center; gap:10px; padding:6px 0;
-                border-bottom:1px solid var(--line); }
-  ol.order li span.item { flex:1; }
-  ol.order li input[type=text] { width:56px; flex:0 0 56px; text-align:center; }
-
-  /* ---------- Überschriften-Felder ---------- */
-  .heads { display:grid; gap:6px; }
-  .heads .row { display:flex; align-items:center; gap:10px; }
-  .heads .row b { flex:0 0 92px; font-size:14px; color:var(--muted); font-weight:600; }
+  /* ---------- Sortierlisten ---------- */
+  ul.sortable { list-style:none; margin:0; padding:0; }
+  ul.sortable li {
+    display:flex; align-items:center; gap:12px;
+    padding:12px 14px; margin-bottom:8px;
+    background:#fff; border:1px solid var(--line); border-radius:8px; font-size:15px;
+  }
+  ul.sortable li .handle {
+    flex:0 0 auto; color:var(--muted); font-size:22px; line-height:1;
+    cursor:grab; touch-action:none; user-select:none;
+    -webkit-user-select:none; padding:2px 8px;
+  }
+  ul.sortable li .item { flex:1; }
+  ul.sortable li.dragging {
+    opacity:.4; border-style:dashed; pointer-events:none;
+  }
+  ul.sortable li .pos { display:none; }
 
   /* ---------- Audio ---------- */
   .audio { margin:10px 0 6px; padding:12px 14px; background:var(--soft);
@@ -79,8 +95,8 @@
   .audio .fallback { font-size:13px; color:var(--muted); margin-top:6px; }
 
   /* ---------- Navigation ---------- */
-  .nav { display:flex; gap:10px; justify-content:flex-end; margin-top:26px;
-         padding-top:16px; border-top:1px solid var(--line); }
+  .nav { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap;
+         margin-top:26px; padding-top:16px; border-top:1px solid var(--line); }
   .nav button, .choice button { padding:11px 18px; border-radius:6px;
          border:1px solid var(--line); background:#fff; font-size:15px; }
   .nav button.primary, .choice button.primary { background:var(--ink); color:#fff;
@@ -103,16 +119,20 @@
     body { background:#fff; }
     .sheet { max-width:none; padding:0; }
     .no-print { display:none !important; }
-    .printonly { display:block; margin-bottom:8px; }
-    textarea, input[type=text] { display:none !important; }
+    .printonly { display:block; }
+    textarea, input[type=text], input.phead { display:none !important; }
     .printonly.area { border:1px solid var(--line); border-radius:6px;
-                      padding:8px; min-height:56px; white-space:pre-wrap; }
+                      padding:8px; min-height:56px; white-space:pre-wrap;
+                      margin-bottom:4px; }
     .printonly.cell { white-space:pre-wrap; }
     .printonly.inline { display:inline; border-bottom:1px solid var(--line);
-                        min-width:56px; padding:0 6px; }
+                        padding:0 6px; }
+    .printonly.pheadout { font-weight:700; font-size:16px; margin:0 0 4px; }
+    .printonly.orderprint { font-size:15px; margin-bottom:4px; }
     .audio { break-inside:avoid; }
-    h2, h3 { break-after:avoid; }
+    h2 { break-after:avoid; }
     .task, .marker { break-inside:avoid; }
+    ul.sortable { display:none !important; }
     @page { margin:16mm; }
   }
 </style>
@@ -131,7 +151,7 @@
 
   <div id="progress" class="hint no-print"></div>
 
-  <!-- ============ START ============ -->
+  <!-- ==================== START ==================== -->
   <section class="step" id="s-start">
     <h1>Woher kommt HipHop?</h1>
     <div class="meta">Musik Klasse 7 · Popularmusik · Block 3</div>
@@ -153,58 +173,76 @@
     <div class="printonly" id="printpath"></div>
   </section>
 
-  <!-- ============ STATION A: BEATS ============ -->
+  <!-- ==================== STATION A ==================== -->
   <section class="step" id="s-A" hidden>
     <h1>Am Mischpult</h1>
     <div class="meta">Wie die Beats entstanden · die technische Geschichte</div>
 
-    <h2>Text</h2>
-    <p>Am Anfang des HipHop stand keine Band, sondern ein Plattenspieler. Anfang der
-    1970er-Jahre legten DJs auf Block-Partys in der New Yorker Bronx Funk- und Soulplatten
-    auf. Der DJ Kool Herc bemerkte, dass das Publikum besonders bei den „Breaks" tanzte.
-    Das sind kurze Passagen, in denen nur Schlagzeug und Percussion spielen. Deshalb spielte
-    er gezielt diese Stellen an und ließ den Rest des Songs weg.</p>
+    <h2>Aufgabe 1 – Überschriften</h2>
+    <div class="hint">Der Text hat keine Zwischenüberschriften. Schreibe zu jedem Absatz
+    eine passende Überschrift in das Feld über dem Absatz.</div>
 
-    <p>Um einen Break zu verlängern, nutzte Herc zwei Exemplare derselben Platte auf zwei
-    Plattenspielern. Lief der Break auf der einen Platte aus, startete er ihn auf der zweiten
-    von vorn und drehte währenddessen die erste zurück. So entstand eine Endlosschleife, der
-    Loop. Er ist bis heute der Grundbaustein des HipHop-Beats. Grandmaster Flash
-    perfektionierte diese Technik: Er markierte Startpunkte auf den Platten und wechselte mit
-    dem Mischpult präzise zwischen ihnen. Grand Wizzard Theodore entdeckte das Scratching,
-    also das rhythmische Hin- und Herbewegen der Platte unter der Nadel. Damit wurde der
-    Plattenspieler selbst zum Instrument.</p>
+    <div class="marker">Markiere außerdem im Text alle Geräte und alle Jahreszahlen.</div>
 
-    <p>In den 1980er-Jahren kamen bezahlbare Sampler auf, etwa der E-mu SP-1200 und die
-    Akai MPC. Mit diesen Geräten konnte man kurze Ausschnitte digital aufnehmen, zerschneiden,
-    neu anordnen und über Pads abspielen. Was DJs vorher mit zwei Plattenspielern von Hand
-    erledigt hatten, ließ sich jetzt speichern und programmieren. Produzenten legten
-    Schlagzeug, Basslinien, Bläser und Stimmfetzen aus verschiedenen Platten übereinander.
-    Alben wie „It Takes a Nation of Millions to Hold Us Back" von Public Enemy (1988)
-    bestehen aus Dutzenden Samples.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="ah1" placeholder="Überschrift eintragen">
+      <p>Am Anfang des HipHop stand keine Band, sondern ein Plattenspieler. Anfang der
+      1970er-Jahre legten DJs auf Block-Partys in der New Yorker Bronx Funk- und Soulplatten
+      auf. Der DJ Kool Herc bemerkte, dass das Publikum besonders bei den „Breaks" tanzte.
+      Das sind kurze Passagen, in denen nur Schlagzeug und Percussion spielen. Deshalb spielte
+      er gezielt diese Stellen an und ließ den Rest des Songs weg.</p>
+    </div>
 
-    <p>Mit dem Sampling begann ein Wettstreit darum, wer den besten und unbekanntesten Break
-    hat. Produzenten durchsuchten Flohmärkte, Plattenläden und Kellerkisten. Man nennt das
-    „Crate Digging". Schon Kool Herc hatte die Etiketten seiner Platten abgelöst, damit
-    Konkurrenten seine Quellen nicht erkannten. Bekannte Breaks wie „Funky Drummer" von
-    James Brown oder „Amen, Brother" von The Winstons wurden tausendfach verwendet. Wer
-    auffallen wollte, suchte deshalb immer abgelegenere Quellen, zum Beispiel Jazz-Raritäten,
-    Filmmusik, türkischen Psychedelic Rock oder äthiopischen Jazz.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="ah2" placeholder="Überschrift eintragen">
+      <p>Um einen Break zu verlängern, nutzte Herc zwei Exemplare derselben Platte auf zwei
+      Plattenspielern. Lief der Break auf der einen Platte aus, startete er ihn auf der zweiten
+      von vorn und drehte währenddessen die erste zurück. So entstand eine Endlosschleife, der
+      Loop. Er ist bis heute der Grundbaustein des HipHop-Beats. Grandmaster Flash
+      perfektionierte diese Technik: Er markierte Startpunkte auf den Platten und wechselte mit
+      dem Mischpult präzise zwischen ihnen. Grand Wizzard Theodore entdeckte das Scratching,
+      also das rhythmische Hin- und Herbewegen der Platte unter der Nadel. Damit wurde der
+      Plattenspieler selbst zum Instrument.</p>
+    </div>
 
-    <p>Anfang der 1990er-Jahre setzten Gerichte dem freien Sampling Grenzen. Nach einem
-    Urteil gegen den Rapper Biz Markie (1991) war klar, dass Samples lizenziert werden
-    müssen. Das war teuer und aufwendig. Viele Produzenten wichen deshalb aus. Manche
-    spielten Melodien neu ein („Interpolation"), so wie Dr. Dre im G-Funk. Andere
-    komponierten mit Synthesizern und Drumcomputern wie der Roland TR-808. Ab den
-    2000er-Jahren wanderte die Produktion in Computerprogramme (DAWs) wie FL Studio. Im
-    heutigen Trap prägen tiefe 808-Bässe und schnelle Hi-Hats den Sound. Gesampelt wird
-    trotzdem weiterhin, teils mit legalen Sample-Bibliotheken, teils mit KI-Werkzeugen, die
-    einzelne Instrumente aus fertigen Aufnahmen herauslösen. Das Grundprinzip ist seit den
-    Partys in der Bronx gleich geblieben: Aus vorhandener Musik entsteht durch Wiederholung
-    und Neukombination etwas Neues.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="ah3" placeholder="Überschrift eintragen">
+      <p>In den 1980er-Jahren kamen bezahlbare Sampler auf, etwa der E-mu SP-1200 und die
+      Akai MPC. Mit diesen Geräten konnte man kurze Ausschnitte digital aufnehmen, zerschneiden,
+      neu anordnen und über Pads abspielen. Was DJs vorher mit zwei Plattenspielern von Hand
+      erledigt hatten, ließ sich jetzt speichern und programmieren. Produzenten legten
+      Schlagzeug, Basslinien, Bläser und Stimmfetzen aus verschiedenen Platten übereinander.
+      Alben wie „It Takes a Nation of Millions to Hold Us Back" von Public Enemy (1988)
+      bestehen aus Dutzenden Samples.</p>
+    </div>
 
-    <div class="marker">Markiere im Text alle Geräte und alle Jahreszahlen.</div>
+    <div class="pblock">
+      <input type="text" class="phead" id="ah4" placeholder="Überschrift eintragen">
+      <p>Mit dem Sampling begann ein Wettstreit darum, wer den besten und unbekanntesten Break
+      hat. Produzenten durchsuchten Flohmärkte, Plattenläden und Kellerkisten. Man nennt das
+      „Crate Digging". Schon Kool Herc hatte die Etiketten seiner Platten abgelöst, damit
+      Konkurrenten seine Quellen nicht erkannten. Bekannte Breaks wie „Funky Drummer" von
+      James Brown oder „Amen, Brother" von The Winstons wurden tausendfach verwendet. Wer
+      auffallen wollte, suchte deshalb immer abgelegenere Quellen, zum Beispiel Jazz-Raritäten,
+      Filmmusik, türkischen Psychedelic Rock oder äthiopischen Jazz.</p>
+    </div>
 
-    <h2>Aufgabe 1 – Tabelle</h2>
+    <div class="pblock">
+      <input type="text" class="phead" id="ah5" placeholder="Überschrift eintragen">
+      <p>Anfang der 1990er-Jahre setzten Gerichte dem freien Sampling Grenzen. Nach einem
+      Urteil gegen den Rapper Biz Markie (1991) war klar, dass Samples lizenziert werden
+      müssen. Das war teuer und aufwendig. Viele Produzenten wichen deshalb aus. Manche
+      spielten Melodien neu ein („Interpolation"), so wie Dr. Dre im G-Funk. Andere
+      komponierten mit Synthesizern und Drumcomputern wie der Roland TR-808. Ab den
+      2000er-Jahren wanderte die Produktion in Computerprogramme (DAWs) wie FL Studio. Im
+      heutigen Trap prägen tiefe 808-Bässe und schnelle Hi-Hats den Sound. Gesampelt wird
+      trotzdem weiterhin, teils mit legalen Sample-Bibliotheken, teils mit KI-Werkzeugen, die
+      einzelne Instrumente aus fertigen Aufnahmen herauslösen. Das Grundprinzip ist seit den
+      Partys in der Bronx gleich geblieben: Aus vorhandener Musik entsteht durch Wiederholung
+      und Neukombination etwas Neues.</p>
+    </div>
+
+    <h2>Aufgabe 2 – Tabelle</h2>
     <div class="task">
       <div class="hint">Fülle die Tabelle mit Informationen aus dem Text aus.</div>
       <table>
@@ -229,25 +267,20 @@
       </table>
     </div>
 
-    <h2>Aufgabe 2 – Reihenfolge</h2>
+    <h2>Aufgabe 3 – Reihenfolge</h2>
     <div class="task">
-      <div class="hint">Bringe die fünf Entwicklungsschritte in die richtige Reihenfolge.
-      Schreibe die Nummer 1 bis 5 in das Feld.</div>
-      <ol class="order">
-        <li><input type="text" id="ao1" inputmode="numeric">
-            <span class="item">Sampler</span></li>
-        <li><input type="text" id="ao2" inputmode="numeric">
-            <span class="item">Breaks abspielen</span></li>
-        <li><input type="text" id="ao3" inputmode="numeric">
-            <span class="item">DAW und 808</span></li>
-        <li><input type="text" id="ao4" inputmode="numeric">
-            <span class="item">Scratchen</span></li>
-        <li><input type="text" id="ao5" inputmode="numeric">
-            <span class="item">zwei Plattenspieler</span></li>
-      </ol>
+      <div class="hint">Ziehe die fünf Entwicklungsschritte mit dem Griff am Rand in die
+      richtige Reihenfolge. Oben ist der erste Schritt.</div>
+      <ul class="sortable" id="sortA">
+        <li data-id="sampler"><span class="handle">⠿</span><span class="item">Sampler</span></li>
+        <li data-id="breaks"><span class="handle">⠿</span><span class="item">Breaks abspielen</span></li>
+        <li data-id="daw"><span class="handle">⠿</span><span class="item">DAW und 808</span></li>
+        <li data-id="scratch"><span class="handle">⠿</span><span class="item">Scratchen</span></li>
+        <li data-id="turntables"><span class="handle">⠿</span><span class="item">zwei Plattenspieler</span></li>
+      </ul>
     </div>
 
-    <h2>Aufgabe 3 – Hörvergleich</h2>
+    <h2>Aufgabe 4 – Hörvergleich</h2>
     <div class="task">
       <div class="hint">Höre beide Ausschnitte mit Kopfhörern.</div>
 
@@ -270,90 +303,105 @@
       <textarea id="a3"></textarea>
     </div>
 
-    <h2>Aufgabe 4 – Überschriften</h2>
-    <div class="task">
-      <div class="hint">Der Text hat keine Zwischenüberschriften. Schreibe zu jedem Absatz
-      eine passende Überschrift.</div>
-      <div class="heads">
-        <div class="row"><b>Absatz 1</b><input type="text" id="ah1"></div>
-        <div class="row"><b>Absatz 2</b><input type="text" id="ah2"></div>
-        <div class="row"><b>Absatz 3</b><input type="text" id="ah3"></div>
-        <div class="row"><b>Absatz 4</b><input type="text" id="ah4"></div>
-        <div class="row"><b>Absatz 5</b><input type="text" id="ah5"></div>
-      </div>
-    </div>
-
     <div class="nav no-print">
       <button data-go="back">Zurück</button>
       <button data-go="next" class="primary">Weiter</button>
     </div>
   </section>
 
-  <!-- ============ STATION B: RAP ============ -->
+  <!-- ==================== STATION B ==================== -->
   <section class="step" id="s-B" hidden>
     <h1>Am Mikrofon</h1>
     <div class="meta">Wie gerappt wird · die Geschichte des MCing</div>
 
-    <h2>Text</h2>
-    <p>Am Anfang war der MC ein Nebendarsteller. Auf den Block-Partys der Bronx stand er
-    neben dem DJ, kündigte den DJ an und hielt das Publikum bei Laune, während dieser die
-    Platten wechselte — daher der Name: Master of Ceremonies. Als erster gilt Coke La Rock,
-    der Anfang der 1970er-Jahre mit DJ Kool Herc auftrat und kurze Reime ins Mikrofon sprach.
-    Diese Reime waren keine fertigen Texte, sondern Bausteine: Begrüßungen, Anfeuerungen,
-    Namen des DJs, gereimte Prahlereien. Sie wurden bei jedem Auftritt neu zusammengesetzt.</p>
+    <h2>Aufgabe 1 – Überschriften</h2>
+    <div class="hint">Der Text hat keine Zwischenüberschriften. Schreibe zu jedem Absatz
+    eine passende Überschrift in das Feld über dem Absatz.</div>
 
-    <p>Diese Praxis hatte Vorläufer. Aus der jamaikanischen Tradition des „Toasting" kannten
-    Einwanderer das Sprechen über Musik, und aus der afroamerikanischen Erzähltradition
-    stammten Reimspiele, Wortwettstreite und das spöttische Überbieten, das man „Signifying"
-    oder „the dozens" nennt. Der MC verband beides mit der Aufgabe, ein Publikum über Stunden
-    bei einer Musik zu halten, die sich ständig wiederholte.</p>
+    <div class="marker">Markiere außerdem im Text alle Personennamen. Unterstreiche das Wort
+    „Reim" dreimal.</div>
 
-    <p>1979 erschien „Rapper's Delight" von der Sugarhill Gang. Es war der erste Rap-Hit, der
-    über die Bronx hinaus bekannt wurde, und er machte aus einer Live-Praxis eine Aufnahme.
-    Der Erfolg hatte einen Schönheitsfehler: Ein Teil der Texte stammte nachweislich von
-    Grandmaster Caz, einem etablierten MC, der dafür nie genannt oder bezahlt wurde. [1]
-    Damit war gleich zu Beginn ein Muster gesetzt, das den Rap bis heute begleitet — die
-    Frage, wem ein Text gehört.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh1" placeholder="Überschrift eintragen">
+      <p>Am Anfang war der MC ein Nebendarsteller. Auf den Block-Partys der Bronx stand er
+      neben dem DJ, kündigte den DJ an und hielt das Publikum bei Laune, während dieser die
+      Platten wechselte — daher der Name: Master of Ceremonies. Als erster gilt Coke La Rock,
+      der Anfang der 1970er-Jahre mit DJ Kool Herc auftrat und kurze Reime ins Mikrofon sprach.
+      Diese Reime waren keine fertigen Texte, sondern Bausteine: Begrüßungen, Anfeuerungen,
+      Namen des DJs, gereimte Prahlereien. Sie wurden bei jedem Auftritt neu
+      zusammengesetzt.</p>
+    </div>
 
-    <p>In den 1980er-Jahren wurde das Sprechen zum Handwerk. Der wichtigste Begriff ist
-    <strong>Flow</strong>: das Verhältnis von Stimme und Takt. Ein Flow kann auf dem Schlag
-    liegen, dahinter zurückbleiben oder vorauslaufen, gleichmäßig oder stockend sein.
-    Entscheidend ist nicht, was gereimt wird, sondern wo im Takt es landet.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh2" placeholder="Überschrift eintragen">
+      <p>Diese Praxis hatte Vorläufer. Aus der jamaikanischen Tradition des „Toasting" kannten
+      Einwanderer das Sprechen über Musik, und aus der afroamerikanischen Erzähltradition
+      stammten Reimspiele, Wortwettstreite und das spöttische Überbieten, das man „Signifying"
+      oder „the dozens" nennt. Der MC verband beides mit der Aufgabe, ein Publikum über Stunden
+      bei einer Musik zu halten, die sich ständig wiederholte.</p>
+    </div>
 
-    <p>Parallel dazu wurde der Reim aufwendiger. Frühe Rap-Texte reimten das Zeilenende.
-    Rakim verschob Ende der 1980er-Jahre den Reim ins Zeileninnere, reimte mehrere Silben auf
-    einmal und sprach deutlich ruhiger als seine Vorgänger. Spätere Rapper wie Eminem
-    steigerten die Reimdichte weiter, bis hin zu Reimen über vier und fünf Silben. Andere
-    Richtungen arbeiteten am Gegenteil: Bone Thugs-n-Harmony rappten in den 1990er-Jahren so
-    schnell, dass die Silben zu verschwimmen begannen, und der „Triolenflow" der Gruppe Migos
-    wurde ab 2013 zum Standard im Trap — drei Betonungen in der Zeit von zwei.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh3" placeholder="Überschrift eintragen">
+      <p>1979 erschien „Rapper's Delight" von der Sugarhill Gang. Es war der erste Rap-Hit, der
+      über die Bronx hinaus bekannt wurde, und er machte aus einer Live-Praxis eine Aufnahme.
+      Der Erfolg hatte einen Schönheitsfehler: Ein Teil der Texte stammte nachweislich von
+      Grandmaster Caz, einem etablierten MC, der dafür nie genannt oder bezahlt wurde. [1]
+      Damit war gleich zu Beginn ein Muster gesetzt, das den Rap bis heute begleitet — die
+      Frage, wem ein Text gehört.</p>
+    </div>
 
-    <p>Weil Rap aus einem Wettstreit um Aufmerksamkeit entstand, blieb der Wettkampf Teil der
-    Form. Beim <strong>Freestyle</strong> wird ohne Vorlage gerappt, beim <strong>Battle</strong>
-    treten zwei Rapper gegeneinander an und versuchen, sich gegenseitig zu übertreffen. Was
-    als Straßenpraxis begann, wurde später zur eigenen Veranstaltungsform mit Ligen und
-    Meisterschaften.</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh4" placeholder="Überschrift eintragen">
+      <p>In den 1980er-Jahren wurde das Sprechen zum Handwerk. Der wichtigste Begriff ist
+      <strong>Flow</strong>: das Verhältnis von Stimme und Takt. Ein Flow kann auf dem Schlag
+      liegen, dahinter zurückbleiben oder vorauslaufen, gleichmäßig oder stockend sein.
+      Entscheidend ist nicht, was gereimt wird, sondern wo im Takt es landet.</p>
+    </div>
 
-    <p>Die Themen des Rap haben sich mehrfach verschoben. „The Message" von Grandmaster Flash
-    and the Furious Five (1982) machte soziale Missstände zum Gegenstand, Public Enemy
-    politisierten den Rap Ende der 1980er-Jahre. Gleichzeitig wurde mit N.W.A. und dem
-    Gangsta-Rap eine Darstellung von Kriminalität massentauglich, die das Interesse der
-    Musikindustrie weckte. Ab den 2000er-Jahren trat die gesungene Melodie in den Vordergrund,
-    im Trap wurde der Rap zunehmend weicher und melodischer. In Deutschland entwickelte sich
-    seit „Fremd im eigenen Land" von Advanced Chemistry (1992) eine eigenständige Szene, die
-    seit den 2010er-Jahren zu den meistgehörten Musikrichtungen des Landes gehört. [1]</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh5" placeholder="Überschrift eintragen">
+      <p>Parallel dazu wurde der Reim aufwendiger. Frühe Rap-Texte reimten das Zeilenende.
+      Rakim verschob Ende der 1980er-Jahre den Reim ins Zeileninnere, reimte mehrere Silben auf
+      einmal und sprach deutlich ruhiger als seine Vorgänger. Spätere Rapper wie Eminem
+      steigerten die Reimdichte weiter, bis hin zu Reimen über vier und fünf Silben. Andere
+      Richtungen arbeiteten am Gegenteil: Bone Thugs-n-Harmony rappten in den 1990er-Jahren so
+      schnell, dass die Silben zu verschwimmen begannen, und der „Triolenflow" der Gruppe Migos
+      wurde ab 2013 zum Standard im Trap — drei Betonungen in der Zeit von zwei.</p>
+    </div>
 
-    <p>Neben DJing und Rap gehören Breakdancing und Graffiti-Writing zur HipHop-Kultur. Beim
-    Breakdancing traten Tänzer und Crews in Wettkämpfen gegeneinander an, beim
-    Graffiti-Writing markierten Jugendliche zunächst ihre Namen auf U-Bahnen und entwickelten
-    daraus aufwendige Bildkompositionen. Beide Formen waren in den 1970er-Jahren
-    gleichwertige Teile der Bewegung, wurden später aber seltener Teil der Musik und
-    verschwanden weitgehend aus dem kommerziellen HipHop. [1]</p>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh6" placeholder="Überschrift eintragen">
+      <p>Weil Rap aus einem Wettstreit um Aufmerksamkeit entstand, blieb der Wettkampf Teil der
+      Form. Beim <strong>Freestyle</strong> wird ohne Vorlage gerappt, beim
+      <strong>Battle</strong> treten zwei Rapper gegeneinander an und versuchen, sich
+      gegenseitig zu übertreffen. Was als Straßenpraxis begann, wurde später zur eigenen
+      Veranstaltungsform mit Ligen und Meisterschaften.</p>
+    </div>
 
-    <div class="marker">Markiere im Text alle Personennamen. Unterstreiche das Wort „Reim"
-    dreimal.</div>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh7" placeholder="Überschrift eintragen">
+      <p>Die Themen des Rap haben sich mehrfach verschoben. „The Message" von Grandmaster Flash
+      and the Furious Five (1982) machte soziale Missstände zum Gegenstand, Public Enemy
+      politisierten den Rap Ende der 1980er-Jahre. Gleichzeitig wurde mit N.W.A. und dem
+      Gangsta-Rap eine Darstellung von Kriminalität massentauglich, die das Interesse der
+      Musikindustrie weckte. Ab den 2000er-Jahren trat die gesungene Melodie in den Vordergrund,
+      im Trap wurde der Rap zunehmend weicher und melodischer. In Deutschland entwickelte sich
+      seit „Fremd im eigenen Land" von Advanced Chemistry (1992) eine eigenständige Szene, die
+      seit den 2010er-Jahren zu den meistgehörten Musikrichtungen des Landes gehört. [1]</p>
+    </div>
 
-    <h2>Aufgabe 1 – Tabelle</h2>
+    <div class="pblock">
+      <input type="text" class="phead" id="bh8" placeholder="Überschrift eintragen">
+      <p>Neben DJing und Rap gehören Breakdancing und Graffiti-Writing zur HipHop-Kultur. Beim
+      Breakdancing traten Tänzer und Crews in Wettkämpfen gegeneinander an, beim
+      Graffiti-Writing markierten Jugendliche zunächst ihre Namen auf U-Bahnen und entwickelten
+      daraus aufwendige Bildkompositionen. Beide Formen waren in den 1970er-Jahren
+      gleichwertige Teile der Bewegung, wurden später aber seltener Teil der Musik und
+      verschwanden weitgehend aus dem kommerziellen HipHop. [1]</p>
+    </div>
+
+    <h2>Aufgabe 2 – Tabelle</h2>
     <div class="task">
       <div class="hint">Fülle die Tabelle mit Informationen aus dem Text aus.</div>
       <table>
@@ -372,21 +420,18 @@
       </table>
     </div>
 
-    <h2>Aufgabe 2 – Reihenfolge</h2>
+    <h2>Aufgabe 3 – Reihenfolge</h2>
     <div class="task">
-      <div class="hint">Bringe die drei Entwicklungsschritte des Rap in die richtige
-      Reihenfolge. Schreibe die Nummer 1 bis 3 in das Feld.</div>
-      <ol class="order">
-        <li><input type="text" id="bo1" inputmode="numeric">
-            <span class="item">Triolenflow im Trap</span></li>
-        <li><input type="text" id="bo2" inputmode="numeric">
-            <span class="item">Reim am Zeilenende</span></li>
-        <li><input type="text" id="bo3" inputmode="numeric">
-            <span class="item">Binnenreim und ruhigerer Vortrag</span></li>
-      </ol>
+      <div class="hint">Ziehe die drei Entwicklungsschritte mit dem Griff am Rand in die
+      richtige Reihenfolge. Oben ist der erste Schritt.</div>
+      <ul class="sortable" id="sortB">
+        <li data-id="triolen"><span class="handle">⠿</span><span class="item">Triolenflow im Trap</span></li>
+        <li data-id="zeilenende"><span class="handle">⠿</span><span class="item">Reim am Zeilenende</span></li>
+        <li data-id="binnenreim"><span class="handle">⠿</span><span class="item">Binnenreim und ruhigerer Vortrag</span></li>
+      </ul>
     </div>
 
-    <h2>Aufgabe 3 – Hörvergleich</h2>
+    <h2>Aufgabe 4 – Hörvergleich</h2>
     <div class="task">
       <div class="hint">Höre beide Ausschnitte mit Kopfhörern.</div>
 
@@ -409,29 +454,13 @@
       <textarea id="b3"></textarea>
     </div>
 
-    <h2>Aufgabe 4 – Überschriften</h2>
-    <div class="task">
-      <div class="hint">Der Text hat keine Zwischenüberschriften. Schreibe zu jedem Absatz
-      eine passende Überschrift.</div>
-      <div class="heads">
-        <div class="row"><b>Absatz 1</b><input type="text" id="bh1"></div>
-        <div class="row"><b>Absatz 2</b><input type="text" id="bh2"></div>
-        <div class="row"><b>Absatz 3</b><input type="text" id="bh3"></div>
-        <div class="row"><b>Absatz 4</b><input type="text" id="bh4"></div>
-        <div class="row"><b>Absatz 5</b><input type="text" id="bh5"></div>
-        <div class="row"><b>Absatz 6</b><input type="text" id="bh6"></div>
-        <div class="row"><b>Absatz 7</b><input type="text" id="bh7"></div>
-        <div class="row"><b>Absatz 8</b><input type="text" id="bh8"></div>
-      </div>
-    </div>
-
     <div class="nav no-print">
       <button data-go="back">Zurück</button>
       <button data-go="next" class="primary">Weiter</button>
     </div>
   </section>
 
-  <!-- ============ STATION C: CULTURE (optional) ============ -->
+  <!-- ==================== STATION C ==================== -->
   <section class="step" id="s-C" hidden>
     <h1>Tanz und Schrift</h1>
     <div class="meta">Zusatzstation · Breaking und Graffiti</div>
@@ -496,7 +525,7 @@
     </div>
   </section>
 
-  <!-- ============ SYNTHESE ============ -->
+  <!-- ==================== SYNTHESE ==================== -->
   <section class="step" id="s-synth" hidden>
     <h1>Auswertung</h1>
     <div class="meta">Beide Seiten zusammenbringen</div>
@@ -535,7 +564,7 @@
 (function () {
   "use strict";
 
-  /* ---------------- Passwort ---------------- */
+  /* ================= Passwort ================= */
   var PASS = "hip2026";
   var gate = document.getElementById("gate");
   var app  = document.getElementById("app");
@@ -554,17 +583,19 @@
     if (e.key === "Enter") document.getElementById("pwbtn").click();
   });
 
-  /* ---------------- Pfad ---------------- */
+  /* ================= Pfad ================= */
   var FLOW = {
     A: ["s-start", "s-A", "s-B", "s-C", "s-synth"],
     B: ["s-start", "s-B", "s-A", "s-C", "s-synth"]
   };
-  var PKEY = "musik7-block3-path";
+  var LABEL = {
+    "s-start": "Start", "s-A": "Am Mischpult", "s-B": "Am Mikrofon",
+    "s-C": "Tanz und Schrift", "s-synth": "Auswertung"
+  };
   var KKEY = "musik7-block3";
-  var path = null, idx = 0;
 
-  var LABEL = { "s-start":"Start", "s-A":"Am Mischpult", "s-B":"Am Mikrofon",
-                "s-C":"Tanz und Schrift", "s-synth":"Auswertung" };
+  var path = null;
+  var idx  = 0;
 
   function render() {
     var list = path ? FLOW[path] : ["s-start"];
@@ -580,35 +611,38 @@
 
   function choose(p) {
     path = p; idx = 1;
-    try { localStorage.setItem(PKEY, p); } catch (e) {}
     render(); save();
   }
 
   function go(dir) {
     if (!path) return;
     var last = FLOW[path].length - 1;
-    if (dir === "skip") { idx = last; }
-    else if (dir === "next") { idx = Math.min(last, idx + 1); }
-    else { idx = Math.max(0, idx - 1); }
+    if (dir === "skip")       idx = last;
+    else if (dir === "next")  idx = Math.min(last, idx + 1);
+    else                      idx = Math.max(0, idx - 1);
     render();
   }
 
   document.querySelectorAll("[data-go]").forEach(function (b) {
     b.addEventListener("click", function () {
       var t = b.dataset.go;
-      if (t === "A" || t === "B") { choose(t); } else { go(t); }
+      if (t === "A" || t === "B") choose(t); else go(t);
     });
   });
 
-  /* ---------------- Felder ---------------- */
+  /* ================= Felder ================= */
   var FIELDS = [
     "f_name","f_kurs",
+    "ah1","ah2","ah3","ah4","ah5",
     "at1","aw1","at2","aw2","at3","aw3","at4","aw4","at5","aw5",
-    "ao1","ao2","ao3","ao4","ao5","a3","ah1","ah2","ah3","ah4","ah5",
+    "a3",
+    "bh1","bh2","bh3","bh4","bh5","bh6","bh7","bh8",
     "be1","bb1","be2","bb2","be3","bb3",
-    "bo1","bo2","bo3","b3","bh1","bh2","bh3","bh4","bh5","bh6","bh7","bh8",
-    "c1","c2","c3","c4","s1","s2"
+    "b3",
+    "c1","c2","c3","c4",
+    "s1","s2"
   ];
+  var LISTS = ["sortA", "sortB"];
 
   function autosize(el) {
     el.style.height = "auto";
@@ -618,27 +652,58 @@
     document.querySelectorAll("td textarea").forEach(autosize);
   });
 
+  /* ================= Speichern / Laden ================= */
+  function collectOrders() {
+    var o = {};
+    LISTS.forEach(function (id) {
+      var list = document.getElementById(id);
+      if (!list) return;
+      o[id] = Array.prototype.map.call(list.querySelectorAll("li"), function (li) {
+        return li.dataset.id;
+      });
+    });
+    return o;
+  }
+
+  function applyOrder(listEl, ids) {
+    if (!ids) return;
+    ids.forEach(function (id) {
+      var li = listEl.querySelector('li[data-id="' + id + '"]');
+      if (li) listEl.appendChild(li);
+    });
+  }
+
   function save() {
-    var o = { fields: {}, path: path };
+    var fields = {};
     FIELDS.forEach(function (id) {
       var el = document.getElementById(id);
-      if (el) o.fields[id] = el.value;
+      if (el) fields[id] = el.value;
     });
-    try { localStorage.setItem(KKEY, JSON.stringify(o)); } catch (e) {}
+    var data = { path: path, fields: fields, orders: collectOrders() };
+    try { localStorage.setItem(KKEY, JSON.stringify(data)); } catch (e) {}
   }
 
   function load() {
-    try {
-      var o = JSON.parse(localStorage.getItem(KKEY) || "{}");
-      if (o.path) { path = o.path; idx = 1; }
-      if (o.fields) {
-        FIELDS.forEach(function (id) {
-          var el = document.getElementById(id);
-          if (el && o.fields[id] != null) el.value = o.fields[id];
-        });
-      }
-      document.querySelectorAll("td textarea").forEach(autosize);
-    } catch (e) {}
+    var o;
+    try { o = JSON.parse(localStorage.getItem(KKEY) || "{}"); } catch (e) { o = {}; }
+
+    if (o.path) { path = o.path; idx = 1; }
+
+    if (o.fields) {
+      FIELDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && o.fields[id] != null) el.value = o.fields[id];
+      });
+    }
+
+    if (o.orders) {
+      LISTS.forEach(function (id) {
+        var list = document.getElementById(id);
+        if (list) applyOrder(list, o.orders[id]);
+      });
+    }
+
+    document.querySelectorAll("td textarea").forEach(autosize);
   }
 
   var tick;
@@ -659,59 +724,137 @@
     });
   });
 
+  /* ================= Drag & Drop ================= */
+  function initSortable(list) {
+    list.querySelectorAll("li").forEach(function (li) {
+      var handle = li.querySelector(".handle");
+      if (!handle) return;
+
+      handle.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault();
+        beginDrag(list, li);
+      });
+    });
+  }
+
+  var dragState = null;
+
+  function beginDrag(list, li) {
+    li.classList.add("dragging");
+    dragState = { list: list, li: li };
+    document.addEventListener("pointermove", onDragMove);
+    document.addEventListener("pointerup", endDrag);
+    document.addEventListener("pointercancel", endDrag);
+  }
+
+  function onDragMove(ev) {
+    if (!dragState) return;
+    var el = document.elementFromPoint(ev.clientX, ev.clientY);
+    if (!el) return;
+    var target = el.closest ? el.closest("li") : null;
+    if (!target || target === dragState.li) return;
+    if (target.parentNode !== dragState.list) return;
+
+    var r = target.getBoundingClientRect();
+    var before = (ev.clientY - r.top) < (r.height / 2);
+    dragState.list.insertBefore(dragState.li, before ? target : target.nextSibling);
+  }
+
+  function endDrag() {
+    if (!dragState) return;
+    dragState.li.classList.remove("dragging");
+    dragState = null;
+    document.removeEventListener("pointermove", onDragMove);
+    document.removeEventListener("pointerup", endDrag);
+    document.removeEventListener("pointercancel", endDrag);
+    save();
+    flash("Reihenfolge gespeichert");
+  }
+
+  LISTS.forEach(function (id) {
+    var list = document.getElementById(id);
+    if (list) initSortable(list);
+  });
+
+  /* ================= Leeren ================= */
   document.getElementById("btnClear").addEventListener("click", function () {
     if (!confirm("Alle Antworten löschen?")) return;
     FIELDS.forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.value = "";
     });
-    localStorage.removeItem(KKEY);
-    localStorage.removeItem(PKEY);
+    LISTS.forEach(function (id) {
+      var list = document.getElementById(id);
+      if (!list) return;
+      var items = Array.prototype.slice.call(list.querySelectorAll("li"));
+      items.sort(function (a, b) {
+        return a.dataset.id.localeCompare(b.dataset.id);
+      });
+      items.forEach(function (li) { list.appendChild(li); });
+    });
+    try { localStorage.removeItem(KKEY); } catch (e) {}
     path = null; idx = 0;
     document.querySelectorAll("td textarea").forEach(autosize);
     render(); flash("geleert");
   });
 
-  /* ---------------- Druck ---------------- */
-  function mirror() {
+  /* ================= Druck ================= */
+  var printAdded = [];
+
+  function mirrorFields() {
     FIELDS.forEach(function (id) {
       var el = document.getElementById(id);
       if (!el || !el.value.trim()) return;
-      var inCell = !!el.closest("td");
-      var isArea = el.tagName === "TEXTAREA";
-      var d = document.createElement(isArea ? "div" : "span");
-      d.className = "printonly " + (isArea ? (inCell ? "cell" : "area") : "inline");
-      d.textContent = el.value.trim();
-      el.parentNode.insertBefore(d, el);
+
+      var val = el.value.trim();
+      var node;
+
+      if (el.classList.contains("phead")) {
+        node = document.createElement("div");
+        node.className = "printonly dyn pheadout";
+        node.textContent = val;
+      } else if (el.tagName === "TEXTAREA") {
+        node = document.createElement("div");
+        node.className = "printonly dyn " + (el.closest("td") ? "cell" : "area");
+        node.textContent = val;
+      } else {
+        node = document.createElement("span");
+        node.className = "printonly dyn inline";
+        node.textContent = val;
+      }
+
+      el.parentNode.insertBefore(node, el);
+      printAdded.push(node);
     });
   }
-  function unmirror() {
-    document.querySelectorAll(".printonly.dyn").forEach(function (n) { n.remove(); });
-  }
 
-  var printAdded = [];
-  function mirrorTracked() {
-    FIELDS.forEach(function (id) {
-      var el = document.getElementById(id);
-      if (!el || !el.value.trim()) return;
-      var inCell = !!el.closest("td");
-      var isArea = el.tagName === "TEXTAREA";
-      var d = document.createElement(isArea ? "div" : "span");
-      d.className = "printonly dyn " + (isArea ? (inCell ? "cell" : "area") : "inline");
-      d.textContent = el.value.trim();
-      el.parentNode.insertBefore(d, el);
+  function mirrorSortables() {
+    LISTS.forEach(function (id) {
+      var list = document.getElementById(id);
+      if (!list) return;
+      var names = Array.prototype.map.call(list.querySelectorAll("li"), function (li) {
+        return li.querySelector(".item").textContent.trim();
+      });
+      var d = document.createElement("div");
+      d.className = "printonly dyn orderprint";
+      d.textContent = names.map(function (n, i) {
+        return (i + 1) + ". " + n;
+      }).join("    ");
+      list.parentNode.insertBefore(d, list.nextSibling);
       printAdded.push(d);
     });
+  }
 
+  function mirrorPath() {
     var pp = document.getElementById("printpath");
-    if (pp) {
-      pp.textContent = path === "A" ? "Einstieg: Am Mischpult"
+    if (!pp) return;
+    pp.textContent = path === "A" ? "Einstieg: Am Mischpult"
                     : path === "B" ? "Einstieg: Am Mikrofon"
                     : "Einstieg: nicht gewählt";
-    }
   }
-  function unmirrorTracked() {
-    printAdded.forEach(function (n) { n.remove(); });
+
+  function unmirror() {
+    printAdded.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
     printAdded = [];
   }
 
@@ -721,15 +864,19 @@
   });
 
   window.addEventListener("beforeprint", function () {
-    unmirrorTracked();
+    unmirror();
     document.querySelectorAll(".step").forEach(function (s) { s.hidden = false; });
-    mirrorTracked();
+    mirrorPath();
+    mirrorFields();
+    mirrorSortables();
   });
+
   window.addEventListener("afterprint", function () {
-    unmirrorTracked();
+    unmirror();
     render();
   });
 
+  /* ================= Start ================= */
   render();
 })();
 </script>
